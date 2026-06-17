@@ -1,0 +1,2662 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Newton — Ground Yourself</title>
+    <meta
+      name="description"
+      content="Gravity has become unreliable. Newton delivers it on demand. Ground Yourself."
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,900&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --void: #0a0b0d;
+        --ink: #0e1013;
+        --panel: #13161a;
+        --panel-2: #181c21;
+        --line: #23282e;
+        --bone: #ece8de;
+        --mute: #8b9096;
+        --faint: #5a6068;
+        --amber: #f4b45c;
+        --amber-hot: #ff9f1c;
+        --green: #74e6a8;
+        --alert: #ff5c42;
+        --blue: #7fb3ff;
+        --r: 14px;
+        --maxw: 1240px;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--void);
+        color: var(--bone);
+        font-family: 'Instrument Sans', sans-serif;
+        font-size: 17px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+        position: relative;
+      }
+      /* ---------- atmosphere layers ---------- */
+      body::before {
+        /* blueprint grid */
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(var(--line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--line) 1px, transparent 1px);
+        background-size: 64px 64px;
+        opacity: 0.13;
+        mask-image: radial-gradient(
+          ellipse 90% 70% at 50% 0%,
+          #000 30%,
+          transparent 85%
+        );
+      }
+      body::after {
+        /* grain */
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0.045;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .glow {
+        position: fixed;
+        z-index: 0;
+        pointer-events: none;
+        border-radius: 50%;
+        filter: blur(90px);
+        opacity: 0.5;
+      }
+      .glow.a {
+        top: -180px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 760px;
+        height: 520px;
+        background: radial-gradient(
+          circle,
+          rgba(244, 180, 92, 0.22),
+          transparent 70%
+        );
+      }
+      .glow.b {
+        top: 60%;
+        right: -200px;
+        width: 560px;
+        height: 560px;
+        background: radial-gradient(
+          circle,
+          rgba(127, 179, 255, 0.1),
+          transparent 70%
+        );
+      }
+
+      main,
+      header,
+      footer,
+      .ticker {
+        position: relative;
+        z-index: 2;
+      }
+      .wrap {
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 0 28px;
+      }
+
+      /* ---------- type ---------- */
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: 'Fraunces', serif;
+        font-weight: 600;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+      }
+      .mono {
+        font-family: 'Space Mono', monospace;
+      }
+      .eyebrow {
+        font-family: 'Space Mono', monospace;
+        font-size: 12px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--amber);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: var(--amber);
+        display: inline-block;
+        opacity: 0.7;
+      }
+
+      /* ---------- status ticker ---------- */
+      .ticker {
+        background: var(--ink);
+        border-bottom: 1px solid var(--line);
+        font-family: 'Space Mono', monospace;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        overflow: hidden;
+        white-space: nowrap;
+        height: 36px;
+        display: flex;
+        align-items: center;
+      }
+      .ticker .scroll {
+        display: inline-flex;
+        gap: 42px;
+        padding-left: 100%;
+        animation: tick 38s linear infinite;
+        will-change: transform;
+      }
+      .ticker:hover .scroll {
+        animation-play-state: paused;
+      }
+      .ticker .t {
+        color: var(--mute);
+      }
+      .ticker .t b {
+        color: var(--bone);
+      }
+      .ticker .ok {
+        color: var(--green);
+      }
+      .ticker .warn {
+        color: var(--alert);
+      }
+      .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 8px var(--green);
+        margin-right: 7px;
+        vertical-align: middle;
+      }
+      .dot.r {
+        background: var(--alert);
+        box-shadow: 0 0 8px var(--alert);
+        animation: blink 1.1s steps(1) infinite;
+      }
+      @keyframes tick {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.25;
+        }
+      }
+
+      /* ---------- nav ---------- */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        backdrop-filter: blur(12px);
+        background: rgba(10, 11, 13, 0.72);
+        border-bottom: 1px solid transparent;
+        transition:
+          border-color 0.3s,
+          background 0.3s;
+      }
+      header.scrolled {
+        border-color: var(--line);
+        background: rgba(10, 11, 13, 0.9);
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 74px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--bone);
+      }
+      .mark {
+        width: 30px;
+        height: 30px;
+        position: relative;
+        flex: none;
+      }
+      .mark svg {
+        display: block;
+      }
+      .brand .name {
+        font-family: 'Fraunces', serif;
+        font-weight: 600;
+        font-size: 23px;
+        letter-spacing: -0.02em;
+      }
+      .brand .name sup {
+        font-family: 'Space Mono', monospace;
+        font-size: 9px;
+        color: var(--amber);
+        letter-spacing: 0.1em;
+        vertical-align: super;
+      }
+      .navlinks {
+        display: flex;
+        gap: 34px;
+        align-items: center;
+      }
+      .navlinks a {
+        color: var(--mute);
+        text-decoration: none;
+        font-size: 14.5px;
+        letter-spacing: 0.01em;
+        transition: color 0.2s;
+        position: relative;
+      }
+      .navlinks a:hover {
+        color: var(--bone);
+      }
+      .navlinks a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -6px;
+        width: 0;
+        height: 1px;
+        background: var(--amber);
+        transition: width 0.25s;
+      }
+      .navlinks a:hover::after {
+        width: 100%;
+      }
+      .btn {
+        font-family: 'Instrument Sans', sans-serif;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        border: none;
+        padding: 12px 22px;
+        border-radius: 10px;
+        transition:
+          transform 0.18s,
+          box-shadow 0.25s,
+          background 0.2s;
+        letter-spacing: 0.01em;
+      }
+      .btn.primary {
+        background: var(--amber);
+        color: #1a1205;
+        box-shadow: 0 0 0 0 rgba(244, 180, 92, 0.5);
+      }
+      .btn.primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 34px -8px rgba(244, 180, 92, 0.6);
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--bone);
+        border: 1px solid var(--line);
+      }
+      .btn.ghost:hover {
+        border-color: var(--amber);
+        color: var(--amber);
+      }
+      .btn .arr {
+        transition: transform 0.2s;
+      }
+      .btn:hover .arr {
+        transform: translateX(4px);
+      }
+      .menu-btn {
+        display: none;
+        background: none;
+        border: 1px solid var(--line);
+        color: var(--bone);
+        border-radius: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 18px;
+      }
+
+      /* ---------- hero ---------- */
+      .hero {
+        padding: 90px 0 70px;
+        position: relative;
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 60px;
+        align-items: center;
+      }
+      .hero h1 {
+        font-size: clamp(56px, 9vw, 128px);
+        font-weight: 600;
+      }
+      .hero h1 .drop {
+        display: inline-block;
+        animation: settle 1.4s cubic-bezier(0.16, 1.3, 0.3, 1) both;
+      }
+      .hero h1 em {
+        font-style: italic;
+        font-weight: 400;
+        color: var(--amber);
+      }
+      .lede {
+        color: var(--mute);
+        font-size: 19px;
+        max-width: 30em;
+        margin: 26px 0 0;
+      }
+      .lede b {
+        color: var(--bone);
+        font-weight: 500;
+      }
+      .hero-cta {
+        display: flex;
+        gap: 14px;
+        margin-top: 36px;
+        flex-wrap: wrap;
+      }
+      .hero-foot {
+        display: flex;
+        gap: 30px;
+        margin-top: 40px;
+        flex-wrap: wrap;
+      }
+      .hero-foot .stat .n {
+        font-family: 'Fraunces', serif;
+        font-size: 30px;
+        font-weight: 600;
+        color: var(--bone);
+      }
+      .hero-foot .stat .l {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      /* gravity instrument panel */
+      .instrument {
+        background: linear-gradient(165deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 26px;
+        position: relative;
+        overflow: hidden;
+        box-shadow:
+          0 40px 90px -40px rgba(0, 0, 0, 0.8),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      }
+      .instrument::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 80% 0%,
+          rgba(244, 180, 92, 0.1),
+          transparent 55%
+        );
+        pointer-events: none;
+      }
+      .inst-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .inst-head .live {
+        color: var(--green);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .readout {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        margin: 14px 0 4px;
+      }
+      .readout .g {
+        font-family: 'Space Mono', monospace;
+        font-weight: 700;
+        font-size: 74px;
+        line-height: 0.9;
+        color: var(--bone);
+        font-variant-numeric: tabular-nums;
+        transition: color 0.3s;
+      }
+      .readout .g.low {
+        color: var(--alert);
+      }
+      .readout .unit {
+        font-family: 'Space Mono', monospace;
+        color: var(--mute);
+        font-size: 15px;
+        padding-bottom: 14px;
+      }
+      .readout .delta {
+        margin-left: auto;
+        font-family: 'Space Mono', monospace;
+        font-size: 13px;
+        padding-bottom: 16px;
+      }
+      .delta.up {
+        color: var(--green);
+      }
+      .delta.down {
+        color: var(--alert);
+      }
+      canvas#seis {
+        display: block;
+        width: 100%;
+        height: 120px;
+        margin-top: 6px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid var(--line);
+      }
+      .inst-meta {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        margin-top: 18px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .inst-meta div {
+        background: var(--panel);
+        padding: 12px 14px;
+      }
+      .inst-meta .k {
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .inst-meta .v {
+        font-family: 'Space Mono', monospace;
+        font-size: 15px;
+        color: var(--bone);
+        margin-top: 3px;
+      }
+      @keyframes settle {
+        0% {
+          transform: translateY(-120px);
+          opacity: 0;
+        }
+        60% {
+          opacity: 1;
+        }
+        80% {
+          transform: translateY(8px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+
+      /* ---------- section scaffolding ---------- */
+      section {
+        padding: 100px 0;
+        position: relative;
+      }
+      .sec-head {
+        max-width: 720px;
+        margin-bottom: 54px;
+      }
+      .sec-head h2 {
+        font-size: clamp(34px, 5vw, 58px);
+        margin-top: 18px;
+      }
+      .sec-head p {
+        color: var(--mute);
+        font-size: 18px;
+        margin-top: 18px;
+      }
+      .rule {
+        height: 1px;
+        background: var(--line);
+        max-width: var(--maxw);
+        margin: 0 auto;
+      }
+
+      /* reveal */
+      .reveal {
+        opacity: 0;
+        transform: translateY(28px);
+        transition:
+          opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .reveal.in {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* ---------- problem stats ---------- */
+      .problem .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+      }
+      .fact {
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 30px;
+        background: var(--panel);
+        position: relative;
+        overflow: hidden;
+      }
+      .fact .big {
+        font-family: 'Fraunces', serif;
+        font-size: 54px;
+        font-weight: 600;
+        color: var(--amber);
+        line-height: 1;
+      }
+      .fact .lab {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+        margin: 8px 0 10px;
+      }
+      .fact p {
+        color: var(--mute);
+        font-size: 15px;
+      }
+      .fact::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 3px;
+        height: 100%;
+        background: var(--amber);
+        opacity: 0.4;
+      }
+
+      /* ---------- how it works ---------- */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        overflow: hidden;
+      }
+      .step {
+        padding: 38px 34px;
+        border-right: 1px solid var(--line);
+        position: relative;
+        background: var(--panel);
+      }
+      .step:last-child {
+        border-right: none;
+      }
+      .step .num {
+        font-family: 'Space Mono', monospace;
+        font-size: 13px;
+        color: var(--amber);
+        letter-spacing: 0.1em;
+      }
+      .step h3 {
+        font-size: 25px;
+        margin: 18px 0 10px;
+      }
+      .step p {
+        color: var(--mute);
+        font-size: 15.5px;
+      }
+      .step .ic {
+        width: 42px;
+        height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        margin-top: 22px;
+        color: var(--amber);
+      }
+
+      /* ---------- product / device ---------- */
+      .product .pg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 64px;
+        align-items: center;
+      }
+      .device-stage {
+        position: relative;
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+      .device-stage .ring {
+        position: absolute;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        inset: 8%;
+      }
+      .device-stage .ring.r2 {
+        inset: 20%;
+        opacity: 0.6;
+      }
+      .device-stage .ring.r3 {
+        inset: 32%;
+        opacity: 0.35;
+      }
+      .field-ring {
+        position: absolute;
+        border-radius: 50%;
+        border: 1px dashed rgba(244, 180, 92, 0.35);
+        inset: 0;
+        animation: pulse 4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(0.78);
+          opacity: 0.15;
+        }
+        50% {
+          transform: scale(1.02);
+          opacity: 0.5;
+        }
+      }
+      .disk-wrap {
+        position: relative;
+        width: 66%;
+        animation: float 6s ease-in-out infinite;
+        filter: drop-shadow(0 40px 50px rgba(0, 0, 0, 0.6));
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0) rotate(-8deg);
+        }
+        50% {
+          transform: translateY(-16px) rotate(-8deg);
+        }
+      }
+      .disk {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        position: relative;
+        background:
+          radial-gradient(
+            circle at 50% 50%,
+            rgba(0, 0, 0, 0.35) 0 12%,
+            transparent 13%
+          ),
+          conic-gradient(
+            from 0deg,
+            var(--dskA, #caa15a),
+            var(--dskB, #f4d28a),
+            var(--dskA, #caa15a),
+            var(--dskB, #f4d28a),
+            var(--dskA, #caa15a)
+          );
+        box-shadow:
+          inset 0 0 0 2px rgba(255, 255, 255, 0.18),
+          inset 0 -10px 30px rgba(0, 0, 0, 0.5),
+          inset 0 8px 22px rgba(255, 255, 255, 0.25);
+      }
+      .disk .core {
+        position: absolute;
+        inset: 38%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, #fff, #888 60%, #333);
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+      }
+      .disk .glyph {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: rgba(20, 15, 5, 0.5);
+        font-family: 'Fraunces', serif;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .disk .etch {
+        position: absolute;
+        inset: 20%;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.18);
+      }
+      .disk .etch.e2 {
+        inset: 28%;
+      }
+      .spec-list {
+        margin-top: 26px;
+        border-top: 1px solid var(--line);
+      }
+      .spec-list .row {
+        display: flex;
+        justify-content: space-between;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .spec-list .row .k {
+        color: var(--mute);
+        font-family: 'Space Mono', monospace;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+      }
+      .spec-list .row .v {
+        color: var(--bone);
+        font-weight: 500;
+      }
+      .swatches {
+        display: flex;
+        gap: 12px;
+        margin-top: 26px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .swatches .lbl {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+        width: 100%;
+        margin-bottom: 2px;
+      }
+      .sw {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition:
+          transform 0.15s,
+          border-color 0.15s;
+        position: relative;
+      }
+      .sw:hover {
+        transform: scale(1.12);
+      }
+      .sw.active {
+        border-color: var(--bone);
+      }
+      .sw.active::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+      }
+      .sw-name {
+        font-family: 'Space Mono', monospace;
+        font-size: 13px;
+        color: var(--mute);
+        margin-left: 6px;
+      }
+
+      /* ---------- pricing ---------- */
+      .tiers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        align-items: stretch;
+      }
+      .tier {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 34px 30px;
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        transition:
+          transform 0.3s,
+          border-color 0.3s,
+          box-shadow 0.3s;
+      }
+      .tier:hover {
+        transform: translateY(-6px);
+        border-color: #33383f;
+      }
+      .tier.feat {
+        border-color: var(--amber);
+        background: linear-gradient(
+          180deg,
+          rgba(244, 180, 92, 0.07),
+          var(--panel) 40%
+        );
+        box-shadow: 0 30px 70px -40px rgba(244, 180, 92, 0.4);
+      }
+      .tier .tag {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .tier.feat .tag {
+        color: var(--amber);
+      }
+      .tier .badge {
+        position: absolute;
+        top: -11px;
+        right: 24px;
+        background: var(--amber);
+        color: #1a1205;
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 5px 12px;
+        border-radius: 30px;
+        font-weight: 700;
+      }
+      .tier h3 {
+        font-size: 30px;
+        margin: 14px 0 2px;
+      }
+      .price {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin: 16px 0 6px;
+      }
+      .price .cur {
+        font-family: 'Space Mono', monospace;
+        font-size: 20px;
+        color: var(--mute);
+      }
+      .price .amt {
+        font-family: 'Fraunces', serif;
+        font-size: 56px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .price .per {
+        font-family: 'Space Mono', monospace;
+        font-size: 13px;
+        color: var(--faint);
+      }
+      .price.custom .amt {
+        font-size: 38px;
+      }
+      .tier .sub {
+        color: var(--mute);
+        font-size: 14.5px;
+        min-height: 42px;
+      }
+      .tier ul {
+        list-style: none;
+        margin: 22px 0 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+      .tier li {
+        display: flex;
+        gap: 11px;
+        font-size: 15px;
+        color: var(--bone);
+        align-items: flex-start;
+      }
+      .tier li .c {
+        color: var(--green);
+        flex: none;
+        margin-top: 3px;
+      }
+      .tier li.no {
+        color: var(--faint);
+      }
+      .tier li.no .c {
+        color: var(--faint);
+      }
+      .tier .btn {
+        margin-top: auto;
+        justify-content: center;
+        width: 100%;
+      }
+      .note-g {
+        font-family: 'Space Mono', monospace;
+        font-size: 12px;
+        color: var(--faint);
+        text-align: center;
+        margin-top: 26px;
+        letter-spacing: 0.04em;
+      }
+      .note-g b {
+        color: var(--amber);
+      }
+
+      /* ---------- geofence interactive ---------- */
+      .geo {
+        display: grid;
+        grid-template-columns: 0.85fr 1.15fr;
+        gap: 56px;
+        align-items: center;
+      }
+      .geo-map {
+        aspect-ratio: 4/3;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        position: relative;
+        overflow: hidden;
+        background:
+          linear-gradient(rgba(127, 179, 255, 0.05) 1px, transparent 1px) 0
+            0/26px 26px,
+          linear-gradient(90deg, rgba(127, 179, 255, 0.05) 1px, transparent 1px)
+            0 0/26px 26px,
+          radial-gradient(circle at 50% 55%, #11161c, #0b0d10);
+      }
+      .geo-map .home {
+        position: absolute;
+        left: 50%;
+        top: 55%;
+        transform: translate(-50%, -50%);
+        width: 12px;
+        height: 12px;
+        background: var(--amber);
+        border-radius: 50%;
+        box-shadow: 0 0 16px var(--amber);
+        z-index: 3;
+      }
+      .geo-map .cov {
+        position: absolute;
+        left: 50%;
+        top: 55%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(244, 180, 92, 0.22),
+          rgba(244, 180, 92, 0.05) 70%,
+          transparent
+        );
+        border: 1px solid rgba(244, 180, 92, 0.5);
+        transition:
+          width 0.15s,
+          height 0.15s;
+        z-index: 2;
+      }
+      .geo-map .pin {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--faint);
+        z-index: 1;
+      }
+      .geo-readout {
+        font-family: 'Space Mono', monospace;
+        display: flex;
+        gap: 24px;
+        margin: 24px 0 6px;
+        flex-wrap: wrap;
+      }
+      .geo-readout .b .v {
+        font-size: 26px;
+        color: var(--bone);
+      }
+      .geo-readout .b .k {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      input[type='range'] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 4px;
+        border-radius: 3px;
+        background: var(--line);
+        outline: none;
+        margin: 22px 0;
+      }
+      input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--amber);
+        cursor: pointer;
+        border: 3px solid var(--void);
+        box-shadow:
+          0 0 0 1px var(--amber),
+          0 0 16px rgba(244, 180, 92, 0.6);
+      }
+      input[type='range']::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--amber);
+        cursor: pointer;
+        border: 3px solid var(--void);
+      }
+
+      /* ---------- government ---------- */
+      .gov {
+        background: linear-gradient(180deg, var(--ink), var(--void));
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .gov-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 60px;
+        align-items: center;
+      }
+      .classified {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        overflow: hidden;
+        font-family: 'Space Mono', monospace;
+      }
+      .classified .bar {
+        background: repeating-linear-gradient(
+          45deg,
+          #1c1208,
+          #1c1208 12px,
+          #231806 12px,
+          #231806 24px
+        );
+        color: var(--amber);
+        padding: 10px 18px;
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--line);
+      }
+      .classified .body {
+        padding: 24px;
+      }
+      .classified .ln {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 0;
+        border-bottom: 1px dashed var(--line);
+        font-size: 13px;
+      }
+      .classified .ln:last-child {
+        border-bottom: none;
+      }
+      .classified .ln .k {
+        color: var(--faint);
+      }
+      .classified .ln .v {
+        color: var(--bone);
+      }
+      .classified .redact {
+        background: var(--bone);
+        color: transparent;
+        border-radius: 2px;
+        user-select: none;
+        padding: 0 6px;
+      }
+      .gov ul.checks {
+        list-style: none;
+        margin: 26px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .gov ul.checks li {
+        display: flex;
+        gap: 12px;
+        color: var(--bone);
+        font-size: 16px;
+      }
+      .gov ul.checks li .c {
+        color: var(--amber);
+      }
+
+      /* ---------- testimonials ---------- */
+      .quotes {
+        columns: 3;
+        column-gap: 22px;
+      }
+      .quote {
+        break-inside: avoid;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 26px;
+        background: var(--panel);
+        margin-bottom: 22px;
+      }
+      .quote p {
+        font-family: 'Fraunces', serif;
+        font-size: 20px;
+        font-weight: 400;
+        line-height: 1.35;
+        font-style: italic;
+      }
+      .quote .who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 20px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .quote .av {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--amber), #8a6020);
+        flex: none;
+      }
+      .quote .who .n {
+        font-size: 14px;
+        color: var(--bone);
+        font-weight: 600;
+      }
+      .quote .who .r {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        color: var(--faint);
+      }
+
+      /* ---------- faq ---------- */
+      .faq {
+        max-width: 840px;
+        margin: 0 auto;
+      }
+      details {
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 22px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        font-family: 'Fraunces', serif;
+        font-size: 21px;
+        font-weight: 500;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary .pm {
+        font-family: 'Space Mono', monospace;
+        color: var(--amber);
+        font-size: 24px;
+        transition: transform 0.25s;
+        flex: none;
+      }
+      details[open] summary .pm {
+        transform: rotate(45deg);
+      }
+      details .ans {
+        color: var(--mute);
+        font-size: 16px;
+        padding: 0 0 24px;
+        max-width: 62ch;
+      }
+
+      /* ---------- cta band ---------- */
+      .cta-band {
+        text-align: center;
+        padding: 110px 0;
+      }
+      .cta-band h2 {
+        font-size: clamp(40px, 7vw, 86px);
+      }
+      .cta-band p {
+        color: var(--mute);
+        font-size: 19px;
+        margin: 20px auto 0;
+        max-width: 34em;
+      }
+      .cta-band .hero-cta {
+        justify-content: center;
+      }
+
+      /* ---------- footer ---------- */
+      footer {
+        border-top: 1px solid var(--line);
+        background: var(--ink);
+        padding: 64px 0 40px;
+      }
+      .foot-top {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr 1fr;
+        gap: 30px;
+      }
+      .foot-top h4 {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 400;
+        margin-bottom: 18px;
+      }
+      .foot-top a {
+        display: block;
+        color: var(--mute);
+        text-decoration: none;
+        font-size: 14.5px;
+        margin-bottom: 11px;
+        transition: color 0.2s;
+      }
+      .foot-top a:hover {
+        color: var(--amber);
+      }
+      .foot-brand .lede {
+        font-size: 15px;
+        margin-top: 16px;
+      }
+      .foot-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-top: 54px;
+        padding-top: 26px;
+        border-top: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      .fineprint {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        color: var(--faint);
+        max-width: 70ch;
+        line-height: 1.7;
+      }
+      .foot-bottom .copy {
+        font-family: 'Space Mono', monospace;
+        font-size: 12px;
+        color: var(--mute);
+      }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 980px) {
+        .hero-grid,
+        .product .pg,
+        .geo,
+        .gov-grid {
+          grid-template-columns: 1fr;
+          gap: 44px;
+        }
+        .grid3,
+        .steps,
+        .tiers {
+          grid-template-columns: 1fr;
+        }
+        .step {
+          border-right: none;
+          border-bottom: 1px solid var(--line);
+        }
+        .quotes {
+          columns: 2;
+        }
+        .inst-meta {
+          grid-template-columns: 1fr 1fr;
+        }
+        .navlinks {
+          display: none;
+        }
+        .menu-btn {
+          display: block;
+        }
+        .navlinks.open {
+          display: flex;
+          position: absolute;
+          top: 74px;
+          left: 0;
+          right: 0;
+          flex-direction: column;
+          background: var(--ink);
+          padding: 22px 28px;
+          border-bottom: 1px solid var(--line);
+          gap: 18px;
+        }
+      }
+      @media (max-width: 620px) {
+        .quotes {
+          columns: 1;
+        }
+        body {
+          font-size: 16px;
+        }
+        .hero {
+          padding: 50px 0 40px;
+        }
+        section {
+          padding: 72px 0;
+        }
+        .foot-top {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow a"></div>
+    <div class="glow b"></div>
+
+    <!-- ticker -->
+    <div
+      class="ticker"
+      aria-hidden="true"
+    >
+      <div
+        class="scroll"
+        id="ticker"
+      ></div>
+    </div>
+
+    <!-- nav -->
+    <header id="hdr">
+      <div class="wrap">
+        <nav>
+          <a
+            class="brand"
+            href="#top"
+          >
+            <span class="mark">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 30 30"
+                fill="none"
+              >
+                <circle
+                  cx="15"
+                  cy="15"
+                  r="13.5"
+                  stroke="#F4B45C"
+                  stroke-width="1.2"
+                />
+                <circle
+                  cx="15"
+                  cy="15"
+                  r="3.4"
+                  fill="#F4B45C"
+                />
+                <path
+                  d="M15 1.5V6 M15 24V28.5 M1.5 15H6 M24 15H28.5"
+                  stroke="#F4B45C"
+                  stroke-width="1.2"
+                />
+              </svg>
+            </span>
+            <span class="name">Newton<sup>g</sup></span>
+          </a>
+          <div
+            class="navlinks"
+            id="navlinks"
+          >
+            <a href="#problem">The Problem</a>
+            <a href="#device">The Device</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#government">Government</a>
+            <a href="#faq">FAQ</a>
+            <a
+              class="btn primary"
+              href="#pricing"
+              >Ground Yourself <span class="arr">→</span></a
+            >
+          </div>
+          <button
+            class="menu-btn"
+            id="menuBtn"
+            aria-label="Menu"
+          >
+            ☰
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- hero -->
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <span class="eyebrow">Gravity as a Service · Est. 1687</span>
+            <h1>
+              <span
+                class="drop"
+                style="animation-delay: 0.05s"
+                >Ground</span
+              ><br />
+              <span
+                class="drop"
+                style="animation-delay: 0.18s"
+                ><em>Yourself.</em></span
+              >
+            </h1>
+            <p class="lede">
+              Gravity is no longer guaranteed. Across the planet, <b>g</b> is
+              drifting — flickering, dipping, occasionally cutting out entirely.
+              <b>Newton</b> delivers calibrated, on-demand gravity straight to
+              your pocket. Stay down.
+            </p>
+            <div class="hero-cta">
+              <a
+                class="btn primary"
+                href="#pricing"
+                >See plans <span class="arr">→</span></a
+              >
+              <a
+                class="btn ghost"
+                href="#device"
+                >Meet the device</a
+              >
+            </div>
+            <div class="hero-foot">
+              <div class="stat">
+                <div class="n">9.81</div>
+                <div class="l">m/s² nominal</div>
+              </div>
+              <div class="stat">
+                <div class="n">10.1M</div>
+                <div class="l">people grounded</div>
+              </div>
+              <div class="stat">
+                <div class="n">99.6%</div>
+                <div class="l">uptime*</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- live instrument -->
+          <div class="instrument reveal">
+            <div class="inst-head">
+              <span>Local Gravitational Field</span>
+              <span class="live"><span class="dot"></span>LIVE</span>
+            </div>
+            <div class="readout">
+              <span
+                class="g"
+                id="gval"
+                >9.81</span
+              >
+              <span class="unit">m/s²</span>
+              <span
+                class="delta up"
+                id="gdelta"
+                >±0.00</span
+              >
+            </div>
+            <canvas
+              id="seis"
+              width="520"
+              height="120"
+            ></canvas>
+            <div class="inst-meta">
+              <div>
+                <div class="k">Sector</div>
+                <div class="v">07-NW</div>
+              </div>
+              <div>
+                <div class="k">Status</div>
+                <div
+                  class="v"
+                  id="gstatus"
+                  style="color: var(--green)"
+                >
+                  NOMINAL
+                </div>
+              </div>
+              <div>
+                <div class="k">Drift</div>
+                <div
+                  class="v"
+                  id="gdrift"
+                >
+                  LOW
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- problem -->
+      <section
+        class="problem"
+        id="problem"
+      >
+        <div class="wrap">
+          <div class="sec-head reveal">
+            <span class="eyebrow">Field Report 001</span>
+            <h2>The ground is letting go.</h2>
+            <p>
+              Since the first recorded fluctuation, terrestrial gravity has
+              become an unreliable public utility. Coffee floats. Pets ascend.
+              Entire weekends spend airborne. The data is not subtle.
+            </p>
+          </div>
+          <div class="grid3">
+            <div class="fact reveal">
+              <div class="big">−0.7%</div>
+              <div class="lab">Avg. weekly g-drift</div>
+              <p>
+                Measured baseline decline in unprotected zones since the Anomaly
+                began.
+              </p>
+            </div>
+            <div
+              class="fact reveal"
+              style="transition-delay: 0.1s"
+            >
+              <div class="big">14,206</div>
+              <div class="lab">Untethered incidents</div>
+              <p>
+                Reported cases of unplanned ascent last quarter. Most occurred
+                after 6pm.
+              </p>
+            </div>
+            <div
+              class="fact reveal"
+              style="transition-delay: 0.2s"
+            >
+              <div class="big">37min</div>
+              <div class="lab">Mean float duration</div>
+              <p>
+                Average time aloft before gravity spontaneously resumed. Some
+                never came down.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- how it works -->
+      <section id="how">
+        <div class="wrap">
+          <div class="sec-head reveal">
+            <span class="eyebrow">How it works</span>
+            <h2>Weight, delivered.</h2>
+            <p>
+              Newton runs a private gravitational mesh. Your device pulls from
+              it, anchoring a calibrated field around you — wherever you happen
+              to stand.
+            </p>
+          </div>
+          <div class="steps">
+            <div class="step reveal">
+              <div class="num">/ 01</div>
+              <h3>Carry the disk</h3>
+              <p>
+                Slip the Newton disk into a pocket. It pairs with your account
+                and registers your mass on first contact.
+              </p>
+              <div class="ic">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                  />
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="2.5"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div
+              class="step reveal"
+              style="transition-delay: 0.1s"
+            >
+              <div class="num">/ 02</div>
+              <h3>Pull from the mesh</h3>
+              <p>
+                The disk requests gravity from the nearest Newton node and
+                projects a stable downward field in a sphere around you.
+              </p>
+              <div class="ic">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                >
+                  <path d="M12 3v14" />
+                  <path d="M6 13l6 6 6-6" />
+                </svg>
+              </div>
+            </div>
+            <div
+              class="step reveal"
+              style="transition-delay: 0.2s"
+            >
+              <div class="num">/ 03</div>
+              <h3>Stay grounded</h3>
+              <p>
+                Walk, sleep, work — fully weighted. Adjust your field radius any
+                time from the app. Premium and up.
+              </p>
+              <div class="ic">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                >
+                  <path d="M4 20h16" />
+                  <path d="M12 4v12" />
+                  <path d="M8 12h8" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- product / device -->
+      <section
+        class="product"
+        id="device"
+      >
+        <div class="wrap pg">
+          <div class="device-stage reveal">
+            <div class="field-ring"></div>
+            <div class="ring"></div>
+            <div class="ring r2"></div>
+            <div class="ring r3"></div>
+            <div class="disk-wrap">
+              <div
+                class="disk"
+                id="disk"
+              >
+                <div class="etch"></div>
+                <div class="etch e2"></div>
+                <div class="glyph">g</div>
+                <div class="core"></div>
+              </div>
+            </div>
+          </div>
+          <div class="reveal">
+            <span class="eyebrow">The Device · Model G-1</span>
+            <h2 style="font-size: clamp(34px, 5vw, 58px)">
+              Pocket-sized. Planet-grade.
+            </h2>
+            <p
+              class="lede"
+              style="margin-top: 18px"
+            >
+              A single flat disk does all the work — no straps, no boots, no
+              cables. Thin enough to forget, strong enough to hold you to the
+              Earth.
+            </p>
+            <div class="spec-list">
+              <div class="row">
+                <span class="k">DIAMETER</span
+                ><span class="v"
+                  >72 mm
+                  <span style="color: var(--faint)">· 60% of a CD</span></span
+                >
+              </div>
+              <div class="row">
+                <span class="k">THICKNESS</span><span class="v">5 mm</span>
+              </div>
+              <div class="row">
+                <span class="k">WEIGHT</span
+                ><span class="v">Varies. Obviously.</span>
+              </div>
+              <div class="row">
+                <span class="k">FIELD OUTPUT</span
+                ><span class="v">9.81 m/s² (calibrated)</span>
+              </div>
+              <div class="row">
+                <span class="k">CHARGE</span
+                ><span class="v">Ambient gravitational induction</span>
+              </div>
+            </div>
+            <div class="swatches">
+              <span class="lbl">Custom finishes available</span>
+              <span
+                class="sw active"
+                data-a="#caa15a"
+                data-b="#f4d28a"
+                data-name="Heirloom Brass"
+                style="background: linear-gradient(135deg, #caa15a, #f4d28a)"
+                title="Heirloom Brass"
+              ></span>
+              <span
+                class="sw"
+                data-a="#3a3f45"
+                data-b="#7d858e"
+                data-name="Graphite"
+                style="background: linear-gradient(135deg, #3a3f45, #7d858e)"
+                title="Graphite"
+              ></span>
+              <span
+                class="sw"
+                data-a="#1b2a3a"
+                data-b="#4f7fb5"
+                data-name="Deep Field Blue"
+                style="background: linear-gradient(135deg, #1b2a3a, #4f7fb5)"
+                title="Deep Field Blue"
+              ></span>
+              <span
+                class="sw"
+                data-a="#3a1b2a"
+                data-b="#b5527f"
+                data-name="Anomaly Rose"
+                style="background: linear-gradient(135deg, #3a1b2a, #b5527f)"
+                title="Anomaly Rose"
+              ></span>
+              <span
+                class="sw"
+                data-a="#e9e4d8"
+                data-b="#ffffff"
+                data-name="Bone White"
+                style="background: linear-gradient(135deg, #e9e4d8, #fff)"
+                title="Bone White"
+              ></span>
+              <span
+                class="sw-name"
+                id="swName"
+                >Heirloom Brass</span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- pricing -->
+      <section id="pricing">
+        <div class="wrap">
+          <div
+            class="sec-head reveal"
+            style="margin-left: auto; margin-right: auto; text-align: center"
+          >
+            <span
+              class="eyebrow"
+              style="margin: 0 auto"
+              >Pricing</span
+            >
+            <h2>Pick your weight class.</h2>
+            <p style="margin-left: auto; margin-right: auto">
+              Personal gravity, billed monthly. Cancel anytime — though we don't
+              recommend it.
+            </p>
+          </div>
+          <div class="tiers">
+            <!-- basic -->
+            <div class="tier reveal">
+              <span class="tag">Consumer · Entry</span>
+              <h3>Basic</h3>
+              <div class="price">
+                <span class="cur">$</span><span class="amt">9.81</span
+                ><span class="per">/mo</span>
+              </div>
+              <p class="sub">
+                Standard-issue gravity for one body. The exact number is not a
+                coincidence.
+              </p>
+              <ul>
+                <li><span class="c">✓</span> Calibrated 9.81 m/s² field</li>
+                <li><span class="c">✓</span> Single-person coverage</li>
+                <li><span class="c">✓</span> Daytime gravity, weekdays</li>
+                <li class="no">
+                  <span class="c">✕</span> No nights or weekends
+                </li>
+                <li class="no"><span class="c">✕</span> Fixed field radius</li>
+                <li class="no"><span class="c">✕</span> Applies to you only</li>
+              </ul>
+              <a
+                class="btn ghost"
+                href="#"
+                style="justify-content: center"
+                >Get Basic</a
+              >
+            </div>
+            <!-- premium -->
+            <div
+              class="tier feat reveal"
+              style="transition-delay: 0.1s"
+            >
+              <span class="badge">Most grounded</span>
+              <span class="tag">Consumer · Pro</span>
+              <h3>Premium</h3>
+              <div class="price">
+                <span class="cur">$</span><span class="amt">24.99</span
+                ><span class="per">/mo</span>
+              </div>
+              <p class="sub">
+                Around-the-clock gravity with a field you can resize at will.
+              </p>
+              <ul>
+                <li><span class="c">✓</span> Everything in Basic</li>
+                <li>
+                  <span class="c">✓</span> <b>Zero blackout</b> — nights &
+                  weekends
+                </li>
+                <li><span class="c">✓</span> Adjustable gravity geofence</li>
+                <li>
+                  <span class="c">✓</span> Covers everyone inside your field
+                </li>
+                <li><span class="c">✓</span> Priority mesh routing</li>
+                <li><span class="c">✓</span> Custom disk finish included</li>
+              </ul>
+              <a
+                class="btn primary"
+                href="#"
+                style="justify-content: center"
+                >Get Premium <span class="arr">→</span></a
+              >
+            </div>
+            <!-- government -->
+            <div
+              class="tier reveal"
+              style="transition-delay: 0.2s"
+            >
+              <span class="tag">Institutional</span>
+              <h3>Government</h3>
+              <div class="price custom"><span class="amt">Custom</span></div>
+              <p class="sub">
+                Regional, facility, and theater-scale gravity. Contract-based,
+                cleared, classified.
+              </p>
+              <ul>
+                <li><span class="c">✓</span> Metro-to-national field zones</li>
+                <li><span class="c">✓</span> Guaranteed-uptime SLA</li>
+                <li><span class="c">✓</span> On-prem gravitational nodes</li>
+                <li><span class="c">✓</span> Adjustable g per jurisdiction</li>
+                <li><span class="c">✓</span> Dedicated mission liaison</li>
+                <li><span class="c">✓</span> Compliance & clearance ready</li>
+              </ul>
+              <a
+                class="btn ghost"
+                href="#government"
+                style="justify-content: center"
+                >Request a contract</a
+              >
+            </div>
+          </div>
+          <p class="note-g">
+            Basic applies to <b>your body only</b>. Companions, pets, and
+            groceries are not weighted. Upgrade to Premium for a shared field.
+          </p>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- geofence interactive -->
+      <section id="geofence">
+        <div class="wrap geo">
+          <div class="reveal">
+            <span class="eyebrow">Premium feature</span>
+            <h2 style="font-size: clamp(32px, 4.5vw, 50px)">
+              Draw your own gravity.
+            </h2>
+            <p
+              class="lede"
+              style="margin-top: 18px"
+            >
+              The adjustable geofence lets you set exactly how far your weighted
+              field reaches. Tighten it to a single chair, or widen it to hold
+              the whole backyard down.
+            </p>
+            <div class="geo-readout">
+              <div class="b">
+                <div
+                  class="v"
+                  id="radVal"
+                >
+                  10 m
+                </div>
+                <div class="k">Field radius</div>
+              </div>
+              <div class="b">
+                <div
+                  class="v"
+                  id="areaVal"
+                >
+                  314 m²
+                </div>
+                <div class="k">Coverage area</div>
+              </div>
+              <div class="b">
+                <div
+                  class="v"
+                  id="drawVal"
+                >
+                  Normal
+                </div>
+                <div class="k">Mesh draw</div>
+              </div>
+            </div>
+            <input
+              type="range"
+              id="rad"
+              min="2"
+              max="30"
+              value="10"
+            />
+            <p
+              style="
+                font-family: 'Space Mono', monospace;
+                font-size: 12px;
+                color: var(--faint);
+              "
+            >
+              Drag to resize · Premium and Government tiers only
+            </p>
+          </div>
+          <div
+            class="geo-map reveal"
+            id="geoMap"
+          >
+            <div
+              class="cov"
+              id="cov"
+            ></div>
+            <div
+              class="home"
+              title="You"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- government -->
+      <section
+        class="gov"
+        id="government"
+      >
+        <div class="wrap gov-grid">
+          <div class="reveal">
+            <span class="eyebrow">Public Sector</span>
+            <h2 style="font-size: clamp(34px, 5vw, 56px)">
+              Gravity at the scale of a nation.
+            </h2>
+            <p
+              class="lede"
+              style="margin-top: 18px"
+            >
+              When entire regions begin to lift, consumer plans won't hold.
+              Newton deploys dedicated gravitational infrastructure for
+              agencies, militaries, and municipalities — with SLAs measured in
+              lives, not uptime.
+            </p>
+            <ul class="checks">
+              <li><span class="c">◆</span> Theater-wide field projection</li>
+              <li><span class="c">◆</span> Sovereign on-premise nodes</li>
+              <li><span class="c">◆</span> Per-jurisdiction g-calibration</li>
+              <li><span class="c">◆</span> 24/7 cleared mission support</li>
+            </ul>
+            <div class="hero-cta">
+              <a
+                class="btn primary"
+                href="#"
+                >Request a briefing <span class="arr">→</span></a
+              >
+            </div>
+          </div>
+          <div class="classified reveal">
+            <div class="bar">// Contract Spec — Clearance Required</div>
+            <div class="body">
+              <div class="ln">
+                <span class="k">PROGRAM</span
+                ><span class="v">NEWTON-HEAVY</span>
+              </div>
+              <div class="ln">
+                <span class="k">COVERAGE</span
+                ><span class="v">National grid</span>
+              </div>
+              <div class="ln">
+                <span class="k">FIELD STRENGTH</span
+                ><span class="v">Adjustable, 0–14 m/s²</span>
+              </div>
+              <div class="ln">
+                <span class="k">NODES</span
+                ><span class="v"><span class="redact">REDACTED</span></span>
+              </div>
+              <div class="ln">
+                <span class="k">SLA</span
+                ><span class="v">99.999% downforce</span>
+              </div>
+              <div class="ln">
+                <span class="k">DEPLOYMENT</span
+                ><span class="v"><span class="redact">CLASSIFIED</span></span>
+              </div>
+              <div class="ln">
+                <span class="k">PRICE</span
+                ><span class="v">Contract-based</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- testimonials -->
+      <section id="voices">
+        <div class="wrap">
+          <div class="sec-head reveal">
+            <span class="eyebrow">From the grounded</span>
+            <h2>People who stopped floating.</h2>
+          </div>
+          <div class="quotes">
+            <div class="quote reveal">
+              <p>
+                "My whole herd used to drift off by Tuesday. One disk per
+                pasture now. Haven't lost a cow since."
+              </p>
+              <div class="who">
+                <span class="av"></span
+                ><span
+                  ><span class="n">Beauford R.</span><br /><span class="r"
+                    >Rancher · Sector 7-NW</span
+                  ></span
+                >
+              </div>
+            </div>
+            <div class="quote reveal">
+              <p>
+                "I used to sleep in a seatbelt. Premium killed the weekend
+                blackout. I sleep flat now. On the bed."
+              </p>
+              <div class="who">
+                <span class="av"></span
+                ><span
+                  ><span class="n">A. Okafor</span><br /><span class="r"
+                    >Premium subscriber · 2yr</span
+                  ></span
+                >
+              </div>
+            </div>
+            <div class="quote reveal">
+              <p>
+                "The geofence keeps my whole lab on the bench. The centrifuge
+                stays put. Science is possible again."
+              </p>
+              <div class="who">
+                <span class="av"></span
+                ><span
+                  ><span class="n">Dr. L. Marsh</span><br /><span class="r"
+                    >Research lead</span
+                  ></span
+                >
+              </div>
+            </div>
+            <div class="quote reveal">
+              <p>
+                "Tried Basic to save money. Forgot about the weekend clause.
+                Found myself on the ceiling Saturday. Upgraded."
+              </p>
+              <div class="who">
+                <span class="av"></span
+                ><span
+                  ><span class="n">Tom V.</span><br /><span class="r"
+                    >Reformed skeptic</span
+                  ></span
+                >
+              </div>
+            </div>
+            <div class="quote reveal">
+              <p>
+                "We grounded an entire coastal county in 48 hours. The ascent
+                rate dropped to zero. Newton delivered."
+              </p>
+              <div class="who">
+                <span class="av"></span
+                ><span
+                  ><span class="n">[Name withheld]</span><br /><span class="r"
+                    >Govt. liaison · NEWTON-HEAVY</span
+                  ></span
+                >
+              </div>
+            </div>
+            <div class="quote reveal">
+              <p>
+                "Custom rose-gold disk matches my whole apartment. Also I no
+                longer hit the ceiling. Both important."
+              </p>
+              <div class="who">
+                <span class="av"></span
+                ><span
+                  ><span class="n">Priya S.</span><br /><span class="r"
+                    >Premium · Anomaly Rose</span
+                  ></span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <!-- faq -->
+      <section id="faq">
+        <div class="wrap faq">
+          <div
+            class="sec-head reveal"
+            style="text-align: center; margin-left: auto; margin-right: auto"
+          >
+            <span
+              class="eyebrow"
+              style="margin: 0 auto"
+              >Questions</span
+            >
+            <h2>Heavy questions, answered.</h2>
+          </div>
+          <div class="reveal">
+            <details open>
+              <summary>
+                Is Newton gravity safe?<span class="pm">+</span>
+              </summary>
+              <div class="ans">
+                Newton gravity is calibrated to 9.81 m/s² — the exact value
+                Earth used to provide reliably. It is, by definition, as safe as
+                the ground you grew up on. Settings above 9.81 are reserved for
+                Government contracts and trained personnel.
+              </div>
+            </details>
+            <details>
+              <summary>
+                What actually happens during a Basic blackout?<span class="pm"
+                  >+</span
+                >
+              </summary>
+              <div class="ans">
+                On the Basic plan, your field powers down on nights and
+                weekends, reverting you to ambient local gravity. In stable
+                zones that's fine. In fluctuating zones, we strongly recommend
+                handholds, weighted blankets, or a ceiling you don't mind
+                meeting. Premium removes blackouts entirely.
+              </div>
+            </details>
+            <details>
+              <summary>
+                Can I share my subscription with my family?<span class="pm"
+                  >+</span
+                >
+              </summary>
+              <div class="ans">
+                Basic weights one body — yours, registered to your disk on first
+                contact. Premium projects a shared field that holds down
+                everyone (and everything) standing inside your geofence. One
+                Premium plan can ground a household.
+              </div>
+            </details>
+            <details>
+              <summary>
+                What is the gravity geofence?<span class="pm">+</span>
+              </summary>
+              <div class="ans">
+                It's the adjustable sphere of weighted space your disk
+                maintains. On Premium you can resize it from a single seat to
+                your entire yard, right from the app. Government contracts scale
+                it to neighborhoods, regions, and beyond.
+              </div>
+            </details>
+            <details>
+              <summary>
+                How does a 5 mm disk produce gravity?<span class="pm">+</span>
+              </summary>
+              <div class="ans">
+                The disk doesn't generate gravity — it pulls it from the Newton
+                mesh and projects a stable downward field locally. Think of it
+                as a tap, not a reservoir. The reservoir is our business; the
+                tap fits in your pocket.
+              </div>
+            </details>
+            <details>
+              <summary>
+                What happens if I cancel?<span class="pm">+</span>
+              </summary>
+              <div class="ans">
+                Your field deactivates at the end of the billing cycle and you
+                return to ambient local conditions. Effects vary by region. We
+                hold no liability for subsequent altitude. The disk remains
+                yours as a handsome, very flat coaster.
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- cta band -->
+      <section class="cta-band">
+        <div class="wrap">
+          <span
+            class="eyebrow"
+            style="margin: 0 auto"
+            >Don't drift</span
+          >
+          <h2>Ground Yourself.</h2>
+          <p>
+            Join 4.2 million people who decided staying on the planet was worth
+            $9.81 a month.
+          </p>
+          <div class="hero-cta">
+            <a
+              class="btn primary"
+              href="#pricing"
+              >Start your plan <span class="arr">→</span></a
+            >
+            <a
+              class="btn ghost"
+              href="#government"
+              >Talk to Government Sales</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- footer -->
+    <footer>
+      <div class="wrap">
+        <div class="foot-top">
+          <div class="foot-brand">
+            <a
+              class="brand"
+              href="#top"
+            >
+              <span class="mark">
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 30 30"
+                  fill="none"
+                >
+                  <circle
+                    cx="15"
+                    cy="15"
+                    r="13.5"
+                    stroke="#F4B45C"
+                    stroke-width="1.2"
+                  />
+                  <circle
+                    cx="15"
+                    cy="15"
+                    r="3.4"
+                    fill="#F4B45C"
+                  />
+                  <path
+                    d="M15 1.5V6 M15 24V28.5 M1.5 15H6 M24 15H28.5"
+                    stroke="#F4B45C"
+                    stroke-width="1.2"
+                  />
+                </svg>
+              </span>
+              <span class="name">Newton<sup>g</sup></span>
+            </a>
+            <p
+              class="lede"
+              style="color: var(--mute)"
+            >
+              Gravity as a service. Holding the world down since the apple fell.
+            </p>
+          </div>
+          <div>
+            <h4>Product</h4>
+            <a href="#device">The Device</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#geofence">Geofence</a>
+            <a href="#how">Coverage</a>
+          </div>
+          <div>
+            <h4>Company</h4>
+            <a href="#problem">The Anomaly</a>
+            <a href="#government">Government</a>
+            <a href="#voices">Customers</a>
+            <a href="#faq">Support</a>
+          </div>
+          <div>
+            <h4>Status</h4>
+            <a href="#"><span class="dot"></span>Mesh: Operational</a>
+            <a href="#">Sector map</a>
+            <a href="#">Anomaly tracker</a>
+            <a href="#">Report a float</a>
+          </div>
+        </div>
+        <div class="foot-bottom">
+          <p class="fineprint">
+            © 1687–2026 Newton Gravitational Services, LLC. Gravity delivered
+            subject to availability and local field conditions. 9.81 m/s² is
+            nominal; actual weight may vary. *Uptime measured
+            downforce-weighted. Do not rely on Newton gravity for life-critical
+            applications without an Enterprise SLA. Past downforce is not
+            indicative of future weight. Not affiliated with the estate of Sir
+            Isaac Newton, the apple, or the planet Earth.
+          </p>
+          <span class="copy">Ground Yourself™</span>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      /* ---------- header scroll state ---------- */
+      const hdr = document.getElementById('hdr');
+      addEventListener(
+        'scroll',
+        () => hdr.classList.toggle('scrolled', scrollY > 20),
+        { passive: true },
+      );
+
+      /* ---------- mobile menu ---------- */
+      const menuBtn = document.getElementById('menuBtn'),
+        navlinks = document.getElementById('navlinks');
+      menuBtn.addEventListener('click', () =>
+        navlinks.classList.toggle('open'),
+      );
+      navlinks
+        .querySelectorAll('a')
+        .forEach(a =>
+          a.addEventListener('click', () => navlinks.classList.remove('open')),
+        );
+
+      /* ---------- ticker content ---------- */
+      const tItems = [
+        '<span class="t"><b>SECTOR 01</b> g=9.81 <span class="ok">NOMINAL</span></span>',
+        '<span class="t"><b>SECTOR 04</b> g=9.62 <span class="ok">STABLE</span></span>',
+        '<span class="t"><span class="dot r"></span><b>SECTOR 07</b> g=8.91 <span class="warn">FLUCTUATION</span></span>',
+        '<span class="t"><b>SECTOR 09</b> g=9.79 <span class="ok">NOMINAL</span></span>',
+        '<span class="t"><b>SECTOR 12</b> g=9.40 <span class="ok">RECOVERING</span></span>',
+        '<span class="t"><span class="dot r"></span><b>COASTAL</b> ASCENT WARNING — TETHER ADVISED</span>',
+        '<span class="t"><b>MESH</b> 4,206 nodes online <span class="ok">OPERATIONAL</span></span>',
+      ];
+      const ticker = document.getElementById('ticker');
+      ticker.innerHTML = (
+        tItems.join('<span class="t" style="color:#3a3f45">•</span>') +
+        '<span class="t" style="color:#3a3f45">•</span>'
+      ).repeat(2);
+
+      /* ---------- live gravity readout + seismograph ---------- */
+      const cv = document.getElementById('seis'),
+        ctx = cv.getContext('2d');
+      const gval = document.getElementById('gval'),
+        gdelta = document.getElementById('gdelta'),
+        gstatus = document.getElementById('gstatus'),
+        gdrift = document.getElementById('gdrift');
+      let W,
+        H,
+        data = [];
+      function size() {
+        const r = cv.getBoundingClientRect();
+        W = cv.width = r.width * devicePixelRatio;
+        H = cv.height = r.height * devicePixelRatio;
+        ctx.scale(devicePixelRatio, devicePixelRatio);
+      }
+      size();
+      addEventListener('resize', () => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        size();
+      });
+      const cssW = () => cv.getBoundingClientRect().width,
+        cssH = () => cv.getBoundingClientRect().height;
+      const N = 120;
+      for (let i = 0; i < N; i++) data.push(9.81);
+      let g = 9.81,
+        target = 9.81,
+        t = 0,
+        last = 9.81;
+      function step() {
+        t++;
+        // occasionally retarget; wide swings = unstable gravity
+        if (t % 10 === 0) {
+          const roll = Math.random();
+          if (roll > 0.86)
+            target = 6.0 + Math.random() * 1.6; // deep anomaly dip
+          else if (roll > 0.66)
+            target = 10.6 + Math.random() * 0.9; // overshoot spike
+          else if (roll > 0.36)
+            target = 8.0 + Math.random() * 1.1; // sag
+          else target = 9.5 + Math.random() * 0.5; // near nominal
+        }
+        g += (target - g) * 0.11 + (Math.random() - 0.5) * 0.05;
+        data.push(g);
+        if (data.length > N) data.shift();
+        // readout
+        gval.textContent = g.toFixed(2);
+        const d = g - last;
+        last = g;
+        gdelta.textContent = (d >= 0 ? '+' : '') + d.toFixed(2);
+        gdelta.className = 'delta ' + (d >= 0 ? 'up' : 'down');
+        const low = g < 9.0 || g > 10.5;
+        gval.classList.toggle('low', low);
+        const off = Math.abs(g - 9.81);
+        gstatus.textContent = low
+          ? 'FLUCTUATION'
+          : off > 0.25
+            ? 'SAG'
+            : 'NOMINAL';
+        gstatus.style.color = low
+          ? 'var(--alert)'
+          : off > 0.25
+            ? 'var(--amber)'
+            : 'var(--green)';
+        gdrift.textContent = low ? 'HIGH' : off > 0.25 ? 'MED' : 'LOW';
+        draw();
+      }
+      function draw() {
+        const w = cssW(),
+          h = cssH();
+        ctx.clearRect(0, 0, w, h);
+        // baseline
+        const base = h - ((9.81 - 5.5) / (11.5 - 5.5)) * h;
+        ctx.strokeStyle = 'rgba(116,230,168,.25)';
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, base);
+        ctx.lineTo(w, base);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // path
+        const min = 5.5,
+          max = 11.5;
+        ctx.beginPath();
+        data.forEach((v, i) => {
+          const x = (i / (N - 1)) * w;
+          const y = h - ((v - min) / (max - min)) * h;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        const low = g < 9.0 || g > 10.5;
+        const col = low ? '#FF5C42' : '#F4B45C';
+        // glow fill
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(
+          0,
+          low ? 'rgba(255,92,66,.30)' : 'rgba(244,180,92,.28)',
+        );
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+        // line
+        ctx.beginPath();
+        data.forEach((v, i) => {
+          const x = (i / (N - 1)) * w;
+          const y = h - ((v - min) / (max - min)) * h;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        // leading dot
+        const lx = w,
+          ly = h - ((g - min) / (max - min)) * h;
+        ctx.beginPath();
+        ctx.arc(lx - 2, ly, 3, 0, 7);
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+      let acc = 0,
+        prev = performance.now();
+      function loop(now) {
+        const dt = now - prev;
+        prev = now;
+        acc += dt;
+        if (acc > 55) {
+          step();
+          acc = 0;
+        }
+        requestAnimationFrame(loop);
+      }
+      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+        requestAnimationFrame(loop);
+      } else {
+        draw();
+      }
+
+      /* ---------- disk color swatches ---------- */
+      const disk = document.getElementById('disk'),
+        swName = document.getElementById('swName');
+      document.querySelectorAll('.sw').forEach(sw => {
+        sw.addEventListener('click', () => {
+          document
+            .querySelectorAll('.sw')
+            .forEach(s => s.classList.remove('active'));
+          sw.classList.add('active');
+          disk.style.setProperty('--dskA', sw.dataset.a);
+          disk.style.setProperty('--dskB', sw.dataset.b);
+          swName.textContent = sw.dataset.name;
+        });
+      });
+
+      /* ---------- geofence interactive ---------- */
+      const rad = document.getElementById('rad'),
+        cov = document.getElementById('cov'),
+        map = document.getElementById('geoMap'),
+        radVal = document.getElementById('radVal'),
+        areaVal = document.getElementById('areaVal'),
+        drawVal = document.getElementById('drawVal');
+      // scatter some location pins
+      for (let i = 0; i < 26; i++) {
+        const p = document.createElement('div');
+        p.className = 'pin';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.top = Math.random() * 100 + '%';
+        map.appendChild(p);
+      }
+      function updGeo() {
+        const m = +rad.value;
+        // map 2..30 m to a fraction of map width (cap visual at edges)
+        const frac = Math.min(m / 30, 1);
+        const px = frac * (map.clientWidth * 0.95);
+        cov.style.width = px + 'px';
+        cov.style.height = px + 'px';
+        radVal.textContent = m + ' m';
+        areaVal.textContent =
+          Math.round(Math.PI * m * m).toLocaleString() + ' m²';
+        drawVal.textContent = m < 8 ? 'Light' : m < 20 ? 'Normal' : 'Heavy';
+        drawVal.style.color = m < 20 ? 'var(--bone)' : 'var(--amber)';
+      }
+      rad.addEventListener('input', updGeo);
+      addEventListener('resize', updGeo);
+      updGeo();
+
+      /* ---------- scroll reveal ---------- */
+      const io = new IntersectionObserver(
+        es => {
+          es.forEach(e => {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+      );
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    </script>
+  </body>
+</html>
